@@ -11,6 +11,7 @@ mod appearance;
 mod certificate_reset;
 mod defaults;
 mod macos_app;
+mod notify;
 mod refresh;
 mod relaunch;
 mod screen;

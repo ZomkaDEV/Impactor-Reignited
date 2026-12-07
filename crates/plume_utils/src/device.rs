@@ -440,6 +440,7 @@ pub async fn install_app_mac(app_path: &PathBuf) -> Result<(), Error> {
     let app_name = app_path
         .file_name()
         .ok_or(Error::Other("Invalid app path".to_string()))?;
+    let app_name = &mac_install_name(&app_name.to_string_lossy());
 
     // iOS Apps on macOS need to be wrapped in a special structure, more specifically
     // ```
@@ -481,4 +482,17 @@ pub async fn install_app_mac(app_path: &PathBuf) -> Result<(), Error> {
 #[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
 pub async fn install_app_mac(_app_path: &PathBuf) -> Result<(), Error> {
     Ok(())
+}
+
+/// Drops the `-<uuid>` that refresh_store copies carry, so a refresh replaces the installed app.
+#[cfg(target_os = "macos")]
+fn mac_install_name(file_name: &str) -> String {
+    file_name
+        .strip_suffix(".app")
+        .and_then(|stem| {
+            let (name, suffix) = stem.split_at_checked(stem.len().checked_sub(37)?)?;
+            uuid::Uuid::parse_str(suffix.strip_prefix('-')?).ok()?;
+            Some(format!("{name}.app"))
+        })
+        .unwrap_or_else(|| file_name.to_string())
 }

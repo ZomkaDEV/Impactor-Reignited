@@ -729,16 +729,12 @@ impl Impactor {
                                                     udid,
                                                     e
                                                 );
-                                                notify_rust::Notification::new()
-                                                    .summary(crate::APP_NAME)
-                                                    .body(&format!(
+                                                crate::notify::notify(&format!(
                                                         "Failed to refresh {} for {}: {}",
                                                         app.name.as_deref().unwrap_or("???"),
                                                         &refresh_device.name,
                                                         e
-                                                    ))
-                                                    .show()
-                                                    .ok();
+                                                    ));
                                             }
                                         }
                                     }

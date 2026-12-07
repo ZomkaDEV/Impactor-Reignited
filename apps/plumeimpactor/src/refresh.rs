@@ -59,11 +59,7 @@ impl RefreshDaemon {
             loop {
                 if let Err(e) = rt.block_on(self.check_and_refresh()) {
                     log::error!("Refresh daemon error: {}", e);
-                    notify_rust::Notification::new()
-                        .summary(crate::APP_NAME)
-                        .body(&format!("Failed to refresh: {}", e))
-                        .show()
-                        .ok();
+                    crate::notify::notify(&format!("Failed to refresh: {}", e));
                 }
 
                 thread::sleep(self.check_interval);
@@ -157,15 +153,11 @@ impl RefreshDaemon {
 
         log::info!("Starting refresh for app at {:?}", app.path);
 
-        notify_rust::Notification::new()
-            .summary(crate::APP_NAME)
-            .body(&format!(
+        crate::notify::notify(&format!(
                 "Started refreshing {} for {}",
                 app.name.as_deref().unwrap_or("???"),
                 &refresh_device.name
-            ))
-            .show()
-            .ok();
+            ));
 
         let account = store
             .get_account(&refresh_device.account)
@@ -209,7 +201,8 @@ impl RefreshDaemon {
             identity.new
         };
 
-        let is_installed = if let Some(bundle_id) = app.bundle_id.as_deref() {
+        // The installed-app query needs usbmuxd, which a Mac target doesn't have.
+        let is_installed = if let Some(bundle_id) = app.bundle_id.as_deref().filter(|_| !device.is_mac) {
             device
                 .is_app_installed(bundle_id)
                 .await
@@ -241,15 +234,11 @@ impl RefreshDaemon {
 
         log::info!("Successfully refreshed app at {:?}", app.path);
 
-        notify_rust::Notification::new()
-            .summary(crate::APP_NAME)
-            .body(&format!(
+        crate::notify::notify(&format!(
                 "Successfully refreshed {} for {}",
                 app.name.as_deref().unwrap_or("???"),
                 &refresh_device.name
-            ))
-            .show()
-            .ok();
+            ));
 
         Ok(())
     }
