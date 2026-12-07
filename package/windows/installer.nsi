@@ -2,9 +2,9 @@
 ; Modern NSIS Installer for a Single EXE (64-bit)
 ;===========================================================
 
-!define APPNAME "PlumeImpactor"
+!define APPNAME "Impactor-Reignited"
 !define APPEXE  "plumeimpactor.exe"
-!define COMPANY "Samara"
+!define COMPANY "ZomkaDEV"
 
 !ifndef APPVERSION
     !error "APPVERSION must be defined when building the installer"

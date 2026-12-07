@@ -2,11 +2,11 @@
 Version=1.0
 Type=Application
 
-Name=Plume Impactor
+Name=Impactor-Reignited
 Comment=Feature rich iOS sideloading application
 Categories=Utility;
 
-Icon=dev.khcrysalis.PlumeImpactor
+Icon=dev.zomka.ImpactorReignited
 Exec=plumeimpactor
 Terminal=false
-StartupWMClass=dev.khcrysalis.PlumeImpactor
+StartupWMClass=dev.zomka.ImpactorReignited

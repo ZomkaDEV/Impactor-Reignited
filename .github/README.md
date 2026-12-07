@@ -4,7 +4,7 @@ This is an unofficial fork of Impactor by claration, [following her decision to 
 
 This fork currently exists for me personally, as I rely on Impactor's features like auto-refresh that don't sideloaders don't provide. This fork already includes some changes (eg. my Apple TV support PR), and like the upstream project, this project will not allow AI slop to be contributed.
 
-The original README can be found [here](https://github.com/ZomkaDEV/impactor/blob/main/.github/README.original.md).
+The original README can be found [here](https://github.com/ZomkaDEV/Impactor-Reignited/blob/main/.github/README.original.md).
 
 ## Acknowledgements
 
@@ -24,4 +24,4 @@ The original README can be found [here](https://github.com/ZomkaDEV/impactor/blo
 
 ## License
 
-Project is licensed under the MIT license. You can see the full details of the license [here](https://github.com/khcrysalis/PlumeImpactor/blob/main/LICENSE). Some components may be licensed under different licenses, see their respective directories for details.
+Project is licensed under the MIT license. You can see the full details of the license [here](https://github.com/ZomkaDEV/Impactor-Reignited/blob/main/LICENSE). Some components may be licensed under different licenses, see their respective directories for details.

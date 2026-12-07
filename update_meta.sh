@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-REPO="claration/Impactor"
+REPO="ZomkaDEV/Impactor-Reignited"
 API="https://api.github.com/repos/$REPO/releases"
 OUT_DIR="upload"
-OUT_FILE="$OUT_DIR/dev.khcrysalis.PlumeImpactor.metainfo.xml"
+OUT_FILE="$OUT_DIR/dev.zomka.ImpactorReignited.metainfo.xml"
 
 mkdir -p "$OUT_DIR"
 
