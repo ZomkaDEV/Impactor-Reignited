@@ -6,6 +6,11 @@ This fork currently exists for me personally, as I rely on Impactor's features l
 
 The original README can be found [here](https://github.com/ZomkaDEV/Impactor-Reignited/blob/main/.github/README.original.md).
 
+Features that this fork adds:
+* Wireless Apple TV support
+* Merge PRs [#313](https://github.com/claration/impactor/pull/313), [#320](https://github.com/claration/impactor/pull/320), and [#322](https://github.com/claration/impactor/pull/322)
+* Fix auto-refresh not working for Mac targets
+
 ## Acknowledgements
 
 - [CLARATION](https://github.com/claration) – The original maker of Impactor.
