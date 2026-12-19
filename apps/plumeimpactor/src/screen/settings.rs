@@ -1,6 +1,8 @@
 use std::collections::HashMap;
 
-use iced::widget::{button, checkbox, column, container, pick_list, row, scrollable, text};
+use iced::widget::{
+    button, checkbox, column, container, pick_list, row, scrollable, text, text_input,
+};
 use iced::{Alignment, Element, Fill, Task};
 use plume_store::AccountStore;
 use rust_i18n::t;
@@ -30,6 +32,7 @@ pub enum Message {
     TeamsLoaded(String, Vec<Team>),
     ToggleAutoStart(bool),
     SelectLocale(Option<String>),
+    SetAnisetteUrl(String),
     ResetAnisetteData,
 }
 
@@ -202,6 +205,7 @@ impl SettingsScreen {
         content = content.push(self.view_auto_start_toggle(auto_start_enabled));
         content = content.push(self.view_language_picker(selected_locale));
         content = content.push(self.view_account_buttons(selected_index));
+        content = content.push(self.view_anisette_url(store.anisette_url()));
         content = content.push(
             button(appearance::icon_text(
                 appearance::MINUS,
@@ -247,6 +251,17 @@ impl SettingsScreen {
         .style(appearance::s_pick_list);
 
         column![text(t!("settings_language")), picker]
+            .spacing(appearance::THEME_PADDING)
+            .into()
+    }
+
+    fn view_anisette_url(&self, url: Option<&str>) -> Element<'_, Message> {
+        let value = url.unwrap_or(plume_core::DEFAULT_ANISETTE_URL_V3);
+        let input = text_input("", value)
+            .on_input(Message::SetAnisetteUrl)
+            .padding(8);
+
+        column![text(t!("settings_anisette_server")), input]
             .spacing(appearance::THEME_PADDING)
             .into()
     }

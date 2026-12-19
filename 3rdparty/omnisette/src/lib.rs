@@ -96,6 +96,11 @@ impl AnisetteConfiguration {
         self
     }
 
+    pub fn set_anisette_url_v3(mut self, anisette_url_v3: String) -> AnisetteConfiguration {
+        self.anisette_url_v3 = anisette_url_v3;
+        self
+    }
+
     pub fn set_macos_serial(mut self, macos_serial: String) -> AnisetteConfiguration {
         self.macos_serial = macos_serial;
         self
@@ -138,8 +143,9 @@ impl AnisetteHeaders {
         configuration: AnisetteConfiguration,
     ) -> Result<AnisetteHeadersProviderRes, AnisetteError> {
         // TODO: handle Err because it will just go to remote anisette and not tell the user anything
-        if let Ok(ssc_anisette_headers_provider) =
-            AnisetteHeaders::get_ssc_anisette_headers_provider(configuration.clone())
+        if configuration.anisette_url_v3 == DEFAULT_ANISETTE_URL_V3
+            && let Ok(ssc_anisette_headers_provider) =
+                AnisetteHeaders::get_ssc_anisette_headers_provider(configuration.clone())
         {
             return Ok(ssc_anisette_headers_provider);
         }

@@ -4,9 +4,7 @@ use std::thread;
 use std::time::Duration;
 
 use chrono::Utc;
-use plume_core::{
-    AnisetteConfiguration, CertificateIdentity, MobileProvision, developer::DeveloperSession,
-};
+use plume_core::{CertificateIdentity, MobileProvision, developer::DeveloperSession};
 use plume_store::{AccountStore, RefreshDevice};
 use plume_utils::{Bundle, Device, Signer, SignerMode, SignerOptions};
 
@@ -154,10 +152,10 @@ impl RefreshDaemon {
         log::info!("Starting refresh for app at {:?}", app.path);
 
         crate::notify::notify(&format!(
-                "Started refreshing {} for {}",
-                app.name.as_deref().unwrap_or("???"),
-                &refresh_device.name
-            ));
+            "Started refreshing {} for {}",
+            app.name.as_deref().unwrap_or("???"),
+            &refresh_device.name
+        ));
 
         let account = store
             .get_account(&refresh_device.account)
@@ -166,7 +164,7 @@ impl RefreshDaemon {
         let session = DeveloperSession::new(
             account.adsid().clone(),
             account.xcode_gs_token().clone(),
-            AnisetteConfiguration::default().set_configuration_path(get_data_path()),
+            plume_store::AccountStore::anisette_config(get_data_path()),
         )
         .await
         .map_err(|e| format!("Failed to create session: {}", e))?;
@@ -202,14 +200,15 @@ impl RefreshDaemon {
         };
 
         // The installed-app query needs usbmuxd, which a Mac target doesn't have.
-        let is_installed = if let Some(bundle_id) = app.bundle_id.as_deref().filter(|_| !device.is_mac) {
-            device
-                .is_app_installed(bundle_id)
-                .await
-                .map_err(|e| format!("Failed to check if app is installed: {}", e))?
-        } else {
-            false
-        };
+        let is_installed =
+            if let Some(bundle_id) = app.bundle_id.as_deref().filter(|_| !device.is_mac) {
+                device
+                    .is_app_installed(bundle_id)
+                    .await
+                    .map_err(|e| format!("Failed to check if app is installed: {}", e))?
+            } else {
+                false
+            };
 
         // Determine if we need to reinstall:
         // - Mac devices always need reinstalling
@@ -235,10 +234,10 @@ impl RefreshDaemon {
         log::info!("Successfully refreshed app at {:?}", app.path);
 
         crate::notify::notify(&format!(
-                "Successfully refreshed {} for {}",
-                app.name.as_deref().unwrap_or("???"),
-                &refresh_device.name
-            ));
+            "Successfully refreshed {} for {}",
+            app.name.as_deref().unwrap_or("???"),
+            &refresh_device.name
+        ));
 
         Ok(())
     }

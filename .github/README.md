@@ -10,6 +10,11 @@ Features that this fork adds:
 * Wireless Apple TV support
 * Merge PRs [#313](https://github.com/claration/impactor/pull/313), [#320](https://github.com/claration/impactor/pull/320), and [#322](https://github.com/claration/impactor/pull/322)
 * Fix auto-refresh not working for Mac targets
+* The ability to choose an Anisette server
+
+## FAQ
+- Q: I'm getting 503 when trying to log into my account!
+  - A: Try a different Anisette server. You can set one in settings, a list of public Anisette servers can be found here: https://servers.sidestore.io/servers.json
 
 ## Acknowledgements
 

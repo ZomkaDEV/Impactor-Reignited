@@ -283,7 +283,7 @@ pub(crate) async fn run_installation(
     mut store: Option<&mut plume_store::AccountStore>,
     tx: &std::sync::mpsc::Sender<(String, i32)>,
 ) -> Result<(), String> {
-    use plume_core::{AnisetteConfiguration, CertificateIdentity, developer::DeveloperSession};
+    use plume_core::{CertificateIdentity, developer::DeveloperSession};
     use plume_utils::{Signer, SignerInstallMode, SignerMode};
 
     let package_file: Bundle;
@@ -305,8 +305,7 @@ pub(crate) async fn run_installation(
             let session = DeveloperSession::new(
                 account.adsid().clone(),
                 account.xcode_gs_token().clone(),
-                AnisetteConfiguration::default()
-                    .set_configuration_path(crate::defaults::get_data_path()),
+                plume_store::AccountStore::anisette_config(crate::defaults::get_data_path()),
             )
             .await
             .map_err(|e| e.to_string())?;
@@ -571,12 +570,12 @@ pub(crate) async fn run_installation(
 
 #[allow(dead_code)]
 pub(crate) async fn export_certificate(account: plume_store::GsaAccount) -> Result<(), String> {
-    use plume_core::{AnisetteConfiguration, CertificateIdentity, developer::DeveloperSession};
+    use plume_core::{CertificateIdentity, developer::DeveloperSession};
 
     let session = DeveloperSession::new(
         account.adsid().clone(),
         account.xcode_gs_token().clone(),
-        AnisetteConfiguration::default().set_configuration_path(crate::defaults::get_data_path()),
+        plume_store::AccountStore::anisette_config(crate::defaults::get_data_path()),
     )
     .await
     .map_err(|e| e.to_string())?;
@@ -647,12 +646,12 @@ pub(crate) async fn export_certificate(account: plume_store::GsaAccount) -> Resu
 pub(crate) async fn fetch_teams(
     account: &plume_store::GsaAccount,
 ) -> Result<Vec<crate::screen::settings::Team>, String> {
-    use plume_core::{AnisetteConfiguration, developer::DeveloperSession};
+    use plume_core::developer::DeveloperSession;
 
     let session = DeveloperSession::new(
         account.adsid().clone(),
         account.xcode_gs_token().clone(),
-        AnisetteConfiguration::default().set_configuration_path(crate::defaults::get_data_path()),
+        plume_store::AccountStore::anisette_config(crate::defaults::get_data_path()),
     )
     .await
     .map_err(|e| e.to_string())?;

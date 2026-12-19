@@ -3,7 +3,7 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
-use plume_core::Error;
+use plume_core::{AnisetteConfiguration, Error};
 
 use crate::{GsaAccount, RefreshDevice};
 
@@ -15,6 +15,8 @@ pub struct AccountStore {
     refreshes: HashMap<String, RefreshDevice>, // UDID -> RefreshDevice (apps?)
     #[serde(default)]
     locale: Option<String>, // None = system locale
+    #[serde(default)]
+    anisette_url: Option<String>, // None = default server
     #[serde(skip)]
     path: Option<PathBuf>,
 }
@@ -147,6 +149,30 @@ impl AccountStore {
     pub fn set_locale_sync(&mut self, locale: Option<String>) -> Result<(), Error> {
         self.locale = locale;
         self.save_sync()
+    }
+
+    pub fn anisette_url(&self) -> Option<&str> {
+        self.anisette_url.as_deref()
+    }
+
+    pub fn set_anisette_url_sync(&mut self, url: String) -> Result<(), Error> {
+        self.anisette_url = Some(url);
+        self.save_sync()
+    }
+
+    pub fn anisette_config(data_path: PathBuf) -> AnisetteConfiguration {
+        let store = Self::load_sync(&Some(data_path.join("accounts.json"))).unwrap_or_default();
+        let config = AnisetteConfiguration::default().set_configuration_path(data_path);
+
+        let url = store.anisette_url().unwrap_or_default();
+        let url = url.trim().trim_end_matches('/');
+        if url.is_empty() {
+            config
+        } else if url.contains("://") {
+            config.set_anisette_url_v3(url.to_string())
+        } else {
+            config.set_anisette_url_v3(format!("https://{url}"))
+        }
     }
 
     pub async fn accounts_add_from_session(

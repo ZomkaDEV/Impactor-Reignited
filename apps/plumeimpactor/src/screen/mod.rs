@@ -607,6 +607,14 @@ impl Impactor {
                             }
                             screen.update(msg).map(Message::SettingsScreen)
                         }
+                        settings::Message::SetAnisetteUrl(url) => {
+                            if let Some(store) = &mut self.account_store {
+                                if let Err(err) = store.set_anisette_url_sync(url) {
+                                    log::error!("Failed to persist anisette server: {err}");
+                                }
+                            }
+                            Task::none()
+                        }
                         settings::Message::SelectLocale(choice) => {
                             self.selected_locale = choice.clone();
                             let effective = choice
