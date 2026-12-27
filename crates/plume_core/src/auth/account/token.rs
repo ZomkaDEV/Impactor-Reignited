@@ -1,3 +1,4 @@
+use crate::auth::anisette_data::insert_app_headers;
 use aes::cipher::consts::U16;
 use aes_gcm::AesGcm;
 use aes_gcm::aes::Aes256;
@@ -35,12 +36,14 @@ impl Account {
         gsa_headers.insert("Accept", HeaderValue::from_str("*/*").unwrap());
         gsa_headers.insert(
             "User-Agent",
-            HeaderValue::from_str("akd/1.0 CFNetwork/978.0.7 Darwin/18.7.0").unwrap(),
+            HeaderValue::from_str("akd/1.0 CFNetwork/3896.200.61 Darwin/27.2.0").unwrap(),
         );
         gsa_headers.insert(
             "X-MMe-Client-Info",
             HeaderValue::from_str(&valid_anisette.get_header("x-mme-client-info")?).unwrap(),
         );
+
+        insert_app_headers(&mut gsa_headers);
 
         let header = RequestHeader {
             version: "1.0.1".to_string(),

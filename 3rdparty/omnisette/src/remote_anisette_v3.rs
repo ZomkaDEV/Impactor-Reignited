@@ -2,7 +2,6 @@
 
 use std::{collections::HashMap, fs, io::Cursor, path::PathBuf};
 
-use crate::adi_proxy::LOOKUP_CLIENT_INFO;
 use async_trait::async_trait;
 use base64::Engine;
 use base64::engine::general_purpose;
@@ -76,7 +75,10 @@ fn base64_decode(data: &str) -> Vec<u8> {
     general_purpose::STANDARD.decode(data.trim()).unwrap()
 }
 
-#[derive(Deserialize)]
+const CLIENT_INFO: &str =
+    "<MacBookPro17,1> <Mac OS X;27.2.1;26B131> <com.apple.AuthKit/1 (com.apple.akd/1.0)>";
+const USER_AGENT: &str = "akd/1.0 CFNetwork/3896.200.61 Darwin/27.2.0";
+
 struct AnisetteClientInfo {
     client_info: String,
     user_agent: String,
@@ -186,14 +188,10 @@ fn make_reqwest() -> Result<Client, AnisetteError> {
 
 impl AnisetteClient {
     pub async fn new(url: String) -> Result<AnisetteClient, AnisetteError> {
-        let path = format!("{}/v3/client_info", url);
-        let http_client = make_reqwest()?;
-        let client_info = http_client
-            .get(path)
-            .send()
-            .await?
-            .json::<AnisetteClientInfo>()
-            .await?;
+        let client_info = AnisetteClientInfo {
+            client_info: CLIENT_INFO.to_string(),
+            user_agent: USER_AGENT.to_string(),
+        };
         Ok(AnisetteClient { client_info, url })
     }
 
@@ -203,17 +201,18 @@ impl AnisetteClient {
         builder: RequestBuilder,
         client_info: &str,
     ) -> RequestBuilder {
-        let dt: DateTime<Utc> = Utc::now().round_subsecs(0);
-
         builder
             .header("X-Mme-Client-Info", client_info)
             .header("User-Agent", &self.client_info.user_agent)
             .header("Content-Type", "text/x-xml-plist")
+            .header("Accept", "text/x-xml-plist")
             .header("X-Apple-I-MD-LU", encode_hex(&state.md_lu()))
             .header("X-Mme-Device-Id", state.device_id())
-            .header("X-Apple-I-Client-Time", dt.format("%+").to_string())
-            .header("X-Apple-I-TimeZone", "UTC")
-            .header("X-Apple-Locale", "en_US")
+            .header("X-Apple-Client-App-Name", "Xcode")
+            .header("X-Apple-I-Client-Bundle-Id", "com.apple.dt.Xcode")
+            .header("X-Xcode-Version", "27.0 (27A5218g)")
+            .header("X-Apple-App-Info", "com.apple.gs.xcode.auth")
+            .header("X-Apple-I-SRL-NO", "C02000000000")
     }
 
     pub async fn get_headers(&self, state: &AnisetteState) -> Result<AnisetteData, AnisetteError> {
@@ -288,7 +287,7 @@ impl AnisetteClient {
             .build_apple_request(
                 &state,
                 http_client.get("https://gsa.apple.com/grandslam/GsService2/lookup"),
-                LOOKUP_CLIENT_INFO,
+                &self.client_info.client_info,
             )
             .send()
             .await?;

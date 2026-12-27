@@ -42,16 +42,13 @@ where
 
     let device = {
         let socket = connect(address).await?;
-        let mut client = RemotePairingClient::new(socket, host, &mut pairing_file);
+        let mut client = RemotePairingClient::new(socket, host);
 
         client
-            .connect(
-                |_: u8| {
-                    let pin = pin_callback();
-                    async move { six_byte_pin(pin.await) }
-                },
-                0u8,
-            )
+            .connect(&mut pairing_file, || {
+                let pin = pin_callback();
+                async move { six_byte_pin(pin.await) }
+            })
             .await?;
         PairedDevice::from(client.paired_peer_device()?)
     };
@@ -71,16 +68,13 @@ pub async fn verify(
     let pin_requested = AtomicBool::new(false);
 
     let socket = connect(address).await?;
-    let mut client = RemotePairingClient::new(socket, host, pairing_file);
+    let mut client = RemotePairingClient::new(socket, host);
 
     let result = client
-        .connect(
-            |_: u8| {
-                pin_requested.store(true, Ordering::Relaxed);
-                async { six_byte_pin(String::new()) }
-            },
-            0u8,
-        )
+        .connect(pairing_file, || {
+            pin_requested.store(true, Ordering::Relaxed);
+            async { six_byte_pin(String::new()) }
+        })
         .await;
 
     // Being asked for a PIN means the pairing is dead. Checked before the error,

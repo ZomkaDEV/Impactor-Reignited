@@ -1,6 +1,7 @@
 use std::str::FromStr;
 
 use crate::Error;
+use crate::auth::anisette_data::insert_app_headers;
 use base64::{Engine, engine::general_purpose};
 use reqwest::header::{HeaderMap, HeaderName, HeaderValue};
 
@@ -144,6 +145,7 @@ impl Account {
                 HeaderValue::from_str(&v).unwrap(),
             );
         }
+        insert_app_headers(&mut headers);
         if !sms {
             headers.insert("Content-Type", HeaderValue::from_static("text/x-xml-plist"));
             headers.insert("Accept", HeaderValue::from_static("text/x-xml-plist"));

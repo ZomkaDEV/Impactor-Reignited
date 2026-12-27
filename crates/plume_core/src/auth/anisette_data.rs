@@ -2,8 +2,31 @@ use std::collections::HashMap;
 use std::time::SystemTime;
 
 use omnisette::{AnisetteConfiguration, AnisetteHeaders};
+use reqwest::header::{HeaderMap, HeaderValue};
 
 use crate::Error;
+
+/// Apple's sign-in server rejects requests that don't name an app (-20970).
+const APP_NAME: &str = "Xcode";
+
+/// Identifies the client on GrandSlam requests. Without the serial number Apple
+/// answers -29004.
+pub(crate) fn insert_app_headers(headers: &mut HeaderMap) {
+    headers.insert("X-Apple-Client-App-Name", HeaderValue::from_static(APP_NAME));
+    headers.insert(
+        "X-Apple-I-Client-Bundle-Id",
+        HeaderValue::from_static("com.apple.dt.Xcode"),
+    );
+    headers.insert(
+        "X-Xcode-Version",
+        HeaderValue::from_static("27.0 (27A5218g)"),
+    );
+    headers.insert(
+        "X-Apple-App-Info",
+        HeaderValue::from_static("com.apple.gs.xcode.auth"),
+    );
+    headers.insert("X-Apple-I-SRL-NO", HeaderValue::from_static("C02000000000"));
+}
 
 #[derive(Debug, Clone)]
 pub struct AnisetteData {
@@ -77,9 +100,10 @@ impl AnisetteData {
         }
 
         if cpd {
+            headers.insert("capp".to_owned(), APP_NAME.to_owned());
             headers.insert("bootstrap".to_owned(), "true".to_owned());
             headers.insert("icscrec".to_owned(), "true".to_owned());
-            headers.insert("loc".to_owned(), "en_GB".to_owned());
+            headers.insert("loc".to_owned(), "en_US".to_owned());
             headers.insert("pbe".to_owned(), "false".to_owned());
             headers.insert("prkgen".to_owned(), "true".to_owned());
             headers.insert("svct".to_owned(), "iCloud".to_owned());
@@ -91,6 +115,13 @@ impl AnisetteData {
     pub fn to_plist(&self, cpd: bool, client_info: bool, app_info: bool) -> plist::Dictionary {
         let mut plist = plist::Dictionary::new();
         for (key, value) in self.generate_headers(cpd, client_info, app_info).iter() {
+            // Of the anisette headers, Apple only wants these in the request body.
+            if cpd
+                && key.starts_with("X-")
+                && !["X-Mme-Device-Id", "X-Apple-I-MD", "X-Apple-I-MD-M"].contains(&key.as_str())
+            {
+                continue;
+            }
             plist.insert(key.to_owned(), plist::Value::String(value.to_owned()));
         }
 

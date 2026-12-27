@@ -59,7 +59,7 @@ pub(crate) fn device_listener() -> Subscription<Message> {
                                     Message::DeviceConnected(Device::new(dev).await)
                                 }
                                 Ok(UsbmuxdListenEvent::Disconnected(id)) => {
-                                    Message::DeviceDisconnected(id)
+                                    Message::DeviceDisconnected(id as u32)
                                 }
                                 Err(_) => continue,
                             };

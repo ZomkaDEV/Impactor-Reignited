@@ -1,3 +1,4 @@
+use crate::auth::anisette_data::insert_app_headers;
 use omnisette::AnisetteConfiguration;
 use plist::{Dictionary, Value};
 use reqwest::header::{HeaderMap, HeaderValue};
@@ -42,6 +43,11 @@ macro_rules! plist_get_string {
             .to_string()
     }};
 }
+
+/// Apple's error for an anisette identity it won't accept. It turns down most
+/// new ones, so sign-in keeps provisioning until one gets through.
+const IDENTITY_REFUSED: i64 = -29004;
+const MAX_IDENTITIES: u32 = 20;
 
 impl Account {
     pub async fn login(
@@ -152,52 +158,69 @@ impl Account {
         let a: Vec<u8> = (0..32).map(|_| rand::random::<u8>()).collect();
         let a_pub = srp_client.compute_public_ephemeral(&a);
 
-        let anisette = self.get_anisette().await;
+        let mut attempt = 1;
+        let (anisette, mut gsa_headers, header, res) = loop {
+            let anisette = self.get_anisette().await;
 
-        let mut gsa_headers = HeaderMap::new();
-        gsa_headers.insert(
-            "Content-Type",
-            HeaderValue::from_str("text/x-xml-plist").unwrap(),
-        );
-        gsa_headers.insert("Accept", HeaderValue::from_str("*/*").unwrap());
-        gsa_headers.insert(
-            "User-Agent",
-            HeaderValue::from_str("akd/1.0 CFNetwork/978.0.7 Darwin/18.7.0").unwrap(),
-        );
-        gsa_headers.insert(
-            "X-MMe-Client-Info",
-            HeaderValue::from_str(&anisette.get_header("x-mme-client-info")?).unwrap(),
-        );
+            let mut gsa_headers = HeaderMap::new();
+            gsa_headers.insert(
+                "Content-Type",
+                HeaderValue::from_str("text/x-xml-plist").unwrap(),
+            );
+            gsa_headers.insert("Accept", HeaderValue::from_str("*/*").unwrap());
+            gsa_headers.insert(
+                "User-Agent",
+                HeaderValue::from_str("akd/1.0 CFNetwork/3896.200.61 Darwin/27.2.0").unwrap(),
+            );
+            gsa_headers.insert(
+                "X-MMe-Client-Info",
+                HeaderValue::from_str(&anisette.get_header("x-mme-client-info")?).unwrap(),
+            );
 
-        let header = RequestHeader {
-            version: "1.0.1".to_string(),
+            insert_app_headers(&mut gsa_headers);
+
+            let header = RequestHeader {
+                version: "1.0.1".to_string(),
+            };
+            let init_body = InitRequestBody {
+                a_pub: plist::Value::Data(a_pub.clone()),
+                cpd: anisette.to_plist(true, false, false),
+                operation: "init".to_string(),
+                ps: vec!["s2k".to_string(), "s2k_fo".to_string()],
+                username: username_for_spd.clone(),
+            };
+
+            let init_packet = InitRequest {
+                header: header.clone(),
+                request: init_body,
+            };
+
+            let mut buffer = Vec::new();
+            plist::to_writer_xml(&mut buffer, &init_packet)?;
+
+            let res = self
+                .client
+                .post(GSA_ENDPOINT)
+                .headers(gsa_headers.clone())
+                .body(buffer)
+                .send()
+                .await;
+
+            let res = parse_response(res).await?;
+            match check_error(&res) {
+                Ok(()) => break (anisette, gsa_headers, header, res),
+                Err(Error::AuthSrpWithMessage(IDENTITY_REFUSED, _))
+                    if attempt < MAX_IDENTITIES =>
+                {
+                    log::warn!(
+                        "Apple refused the anisette identity, trying a new one ({attempt}/{MAX_IDENTITIES})"
+                    );
+                    attempt += 1;
+                    self.replace_anisette_identity().await?;
+                }
+                Err(e) => return Err(e),
+            }
         };
-        let init_body = InitRequestBody {
-            a_pub: plist::Value::Data(a_pub),
-            cpd: anisette.to_plist(true, false, false),
-            operation: "init".to_string(),
-            ps: vec!["s2k".to_string(), "s2k_fo".to_string()],
-            username: username_for_spd.clone(),
-        };
-
-        let init_packet = InitRequest {
-            header: header.clone(),
-            request: init_body,
-        };
-
-        let mut buffer = Vec::new();
-        plist::to_writer_xml(&mut buffer, &init_packet)?;
-
-        let res = self
-            .client
-            .post(GSA_ENDPOINT)
-            .headers(gsa_headers.clone())
-            .body(buffer)
-            .send()
-            .await;
-
-        let res = parse_response(res).await?;
-        check_error(&res)?;
 
         let salt = res.get("s").unwrap().as_data().unwrap();
         let b_pub = res.get("B").unwrap().as_data().unwrap();
@@ -289,6 +312,18 @@ impl Account {
     pub fn get_name(&self) -> (String, String) {
         let base = self.spd.as_ref().unwrap();
         (plist_get_string!(base, "fn"), plist_get_string!(base, "ln"))
+    }
+
+    /// Discards the saved anisette identity and provisions another.
+    async fn replace_anisette_identity(&self) -> Result<(), Error> {
+        let mut locked = self.anisette.lock().await;
+        let state = locked.config.configuration_path().join("state.plist");
+        match tokio::fs::remove_file(state).await {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e.into()),
+            _ => {}
+        }
+        *locked = locked.refresh().await?;
+        Ok(())
     }
 
     pub async fn get_anisette(&self) -> AnisetteData {
