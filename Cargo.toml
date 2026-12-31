@@ -32,6 +32,9 @@ split-debuginfo = "packed"  # generates a separate *.dwp/*.dSYM so the binary ca
 strip = "symbols"           # See split-debuginfo - allows us to drop the size by ~65%
 incremental = true          # Improves re-compile times
 
+[profile.dev.package.idevice]
+debug-assertions = false
+
 [workspace.dependencies]
 tokio = { version = "1.43", features = ["rt-multi-thread"] }
 # Application
